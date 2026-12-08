@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Three practical acceptance tests for validating, routing, and measuring a local quote form.">
+  <title>Three Acceptance Tests for a Local Quote Form</title>
+  <style>
+    body { margin: 0; background: #f3f5ef; color: #122923; font: 1rem/1.6 system-ui, sans-serif; }
+    main { width: min(45rem, calc(100% - 2rem)); margin: 3rem auto; }
+    h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); line-height: 1.12; }
+    li { margin-bottom: 1rem; }
+    a { color: #164e3c; text-underline-offset: .2em; }
+    a:focus-visible { outline: 3px solid #297253; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main><nav aria-label="Resource navigation"><a href="articles.html">Website QA articles</a></nav>
+    <article>
+      <h1>Three Acceptance Tests for a Local Quote Form</h1>
+      <ol>
+        <li><strong>Required fields.</strong> Submit with the city empty and confirm that the form keeps valid entries, explains which field needs attention, and moves focus to the error or its summary.</li>
+        <li><strong>Successful submission.</strong> Use test values such as “Plovdiv,” “250 m²,” and “twice weekly.” Confirm that there is a readable success state and that the test record reaches the designated inbox or CRM. Use a test environment or a clearly labelled test enquiry.</li>
+        <li><strong>Attribution.</strong> Open the page with a test campaign parameter. Check that the designated analytics event records one successful submission. Repeat with a validation error and confirm no success event fires.</li>
+      </ol>
+      <p>The <a href="https://euroclear.bg/pochistvane/plovdiv/">public quote guidance from Euroclear Bulgaria</a> (in Bulgarian) shows what information an office-cleaning prospect may have ready. Use the acceptance tests on your own form.</p>
+      <p><small>Disclosure: Euroclear is a Modo Digital Experience client.</small></p>
+    </article>
+  </main>
+</body>
+</html>
