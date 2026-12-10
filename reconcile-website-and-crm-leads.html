@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Match accepted website submissions to CRM records with a copyable SQLite query and a worked example.">
+  <title>When Matching Lead Totals Hide Missing CRM Records</title>
+  <style>
+    body { margin: 0; background: #f3f5ef; color: #122923; font: 1rem/1.6 system-ui, sans-serif; }
+    main { width: min(45rem, calc(100% - 2rem)); margin: 3rem auto; }
+    h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); line-height: 1.12; margin-bottom: .65rem; }
+    h2 { line-height: 1.25; margin-top: 2rem; }
+    a { color: #164e3c; text-underline-offset: .2em; }
+    a:focus-visible, pre:focus-visible { outline: 3px solid #297253; outline-offset: 3px; }
+    li { margin-bottom: .6rem; }
+    table { width: 100%; border-collapse: collapse; }
+    caption { font-weight: 600; text-align: left; margin-bottom: .4rem; }
+    th, td { padding: .5rem; border-bottom: 1px solid #b8c8bc; text-align: left; }
+    th:last-child, td:last-child { text-align: right; }
+    pre { overflow: auto; padding: 1rem; border: 1px solid #b8c8bc; border-radius: .5rem; background: #fff; }
+    code { font-size: .94em; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="Resource navigation"><a href="articles.html">Website QA articles</a></nav>
+    <article>
+      <header>
+        <h1>When Matching Lead Totals Hide Missing CRM Records</h1>
+        <p>Modo Digital Experience · <time datetime="2026-12-10">December 10, 2026</time></p>
+      </header>
+      <p>Your website form and CRM can both show 24 leads while three submissions still need a follow-up. Duplicate records and leads from other channels can fill the gap in the total. If you’re responsible for getting web enquiries to the right team, match the submissions by ID before you close the weekly report.</p>
+
+      <h2>Export one form and one reporting window</h2>
+      <ol>
+        <li>Export one row per accepted submission for a single form. Use the time the website saved the submission. Record the start and end in the same time zone and use a consistent rule for excluding test entries and known spam.</li>
+        <li>Export the relevant CRM records after the normal sync window. Include records created after the website reporting period through the time you take the snapshot, so late arrivals can match. Use the same internal submission ID in both exports.</li>
+        <li>Check what a CRM record represents. This method expects one receiving record per accepted submission. If your CRM merges repeat enquiries into a single contact, use per-submission activity records where available. If you lack a shared ID, use labelled test submissions to trace new deliveries and treat the old totals as directional.</li>
+      </ol>
+
+      <h2>A hypothetical week with matching totals</h2>
+      <p>A quote form saved 24 accepted submissions. A CRM dashboard covering the same week also showed 24 records. Here’s what a check of the records found.</p>
+      <table>
+        <caption>What made up the 24 CRM records</caption>
+        <thead>
+          <tr><th scope="col">Record type</th><th scope="col">Records</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>First record for each matched website submission</td><td>21</td></tr>
+          <tr><td>Second record for submission F-006</td><td>1</td></tr>
+          <tr><td>Phone enquiries added by staff</td><td>2</td></tr>
+        </tbody>
+      </table>
+      <p>Only 21 of the 24 accepted website submissions had a match in the CRM snapshot. F-022, F-023, and F-024 need investigation. F-006 appears twice.</p>
+
+      <h2>Copy the reconciliation query</h2>
+      <p>Load the accepted rows into <code>form_export</code> with <code>submission_id</code>, <code>form_key</code>, and <code>accepted_at_utc</code>. Load one row per receiving CRM record into <code>crm_export</code> with its <code>submission_id</code>. Each ID must refer to the same submission wherever it appears. If IDs are unique only within a form, scope both exports to that form. Flag website rows without an ID for manual review and leave the CRM ID blank for records without a linked submission.</p>
+      <p>Bind the form key and the start and end timestamps before running the query. Use the same fixed-width UTC format for inputs and exported timestamps, such as <code>2026-06-01T00:00:00Z</code>. The start is included and the end is excluded.</p>
+      <pre tabindex="0" aria-label="SQLite reconciliation query"><code>WITH accepted AS (
+  SELECT submission_id
+  FROM form_export
+  WHERE form_key = :form_key
+    AND accepted_at_utc &gt;= :start_utc
+    AND accepted_at_utc &lt; :end_utc
+)
+SELECT a.submission_id,
+       COUNT(c.submission_id) AS crm_rows
+FROM accepted AS a
+LEFT JOIN crm_export AS c
+  ON c.submission_id = a.submission_id
+GROUP BY a.submission_id
+HAVING COUNT(c.submission_id) &lt;&gt; 1
+ORDER BY crm_rows, a.submission_id;</code></pre>
+      <p>The query returned four exceptions when run in SQLite on synthetic records for the example. F-022, F-023, and F-024 each returned zero CRM rows. F-006 returned two.</p>
+
+      <h2>Give each exception an owner</h2>
+      <p>For a zero match, use the internal ID to check for a queued retry, a CRM rejection, or a record written without the ID. For two or more matches, compare delivery attempts and CRM timestamps before merging records or replaying a delivery. For each exception, record the submission ID, what you found, who will act, and when to check again.</p>
+      <p>If retries are creating extra records, see Modo Digital Experience’s <a href="https://modo-digital-experience.com/blog/api-integratsiya-dublirani-danni/">guide to duplicate records in API integrations (in Bulgarian)</a> for ways to make repeat deliveries safe.</p>
+
+      <h2>Use analytics to check measurement</h2>
+      <p>In Google Analytics 4, Event count tells you how many times the configured event fired. Processing can change recent totals. Where your tagging allows it, compare using the same form and reporting window. In the hypothetical week, 22 reported events would give you a reason to check the event trigger and report filters. Use the two exports to identify individual delivery exceptions. See the <a href="https://support.google.com/analytics/answer/12926615?hl=en">GA4 Events report</a> and <a href="https://support.google.com/analytics/answer/11198161?hl=en">report processing guidance</a>.</p>
+      <p>Keep this record-by-record match inside your reporting workspace. Leave names, email addresses, and free-text answers out of analytics. See <a href="https://support.google.com/analytics/answer/6366371?hl=en">Google’s guidance on personal information in Analytics</a>.</p>
+    </article>
+  </main>
+</body>
+</html>
