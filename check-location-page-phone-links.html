@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Find tap-to-call links that point to the wrong branch with a copyable browser check and a mobile QA checklist.">
+  <link rel="canonical" href="https://atanasspirtov.github.io/lead-form-qa-checklist/check-location-page-phone-links.html">
+  <title>Check Where a Location Page’s Call Link Goes</title>
+  <style>
+    body { margin: 0; background: #f3f5ef; color: #122923; font: 1rem/1.6 system-ui, sans-serif; }
+    main { width: min(45rem, calc(100% - 2rem)); margin: 3rem auto; }
+    h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); line-height: 1.12; margin-bottom: .65rem; }
+    h2 { line-height: 1.25; margin-top: 2rem; }
+    a { color: #164e3c; text-underline-offset: .2em; }
+    a:focus-visible, pre:focus-visible { outline: 3px solid #297253; outline-offset: 3px; }
+    li { margin-bottom: .6rem; }
+    pre { overflow: auto; padding: 1rem; border: 1px solid #b8c8bc; border-radius: .5rem; background: #fff; }
+    code { font-size: .94em; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="Resource navigation"><a href="articles.html">Website QA articles</a></nav>
+    <article>
+      <header>
+        <h1>Check Where a Location Page’s Call Link Goes</h1>
+        <p>Modo Digital Experience · <time datetime="2026-12-10">December 10, 2026</time></p>
+      </header>
+      <p>You duplicate a location page, change the branch name and update the phone number the visitor sees. Then someone taps Call on a phone and gets the other branch. Before publishing, compare the number the team expects with the destination of every call link on the page.</p>
+      <p>TopPresa’s guide follows the customer from a local search to a call or enquiry. A developer can test one part of that journey by checking the number behind the button, then using a phone to confirm what the public page hands to the dialler. <a href="https://toppresa.com/450359/%D0%BA%D0%B0%D0%BA-%D0%BC%D0%B5%D1%81%D1%82%D0%BD%D0%B8%D1%8F%D1%82-%D0%B1%D0%B8%D0%B7%D0%BD%D0%B5%D1%81-%D0%BC%D0%BE%D0%B6%D0%B5-%D0%B4%D0%B0-%D0%BF%D1%80%D0%B5%D0%B2%D1%8A%D1%80%D0%BD%D0%B5-%D1%82">TopPresa on turning local searches into enquiries (in Bulgarian)</a></p>
+
+      <h2>Agree on the intended number for each place</h2>
+      <p>Ask the team that handles calls which number belongs in the site header, the service details and the footer. Some sites route the footer to a central desk. Write the expected number for each location and each placement before opening the page.</p>
+      <p>For public numbers, put the country code in the <code>tel:</code> link. Label a branch link with its destination, such as “Call the Riverside workshop”. Give the central desk a label of its own. <a href="https://www.rfc-editor.org/rfc/rfc3966.html#section-5.1.4">RFC 3966 on global and local phone numbers</a> · <a href="https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html">W3C guidance on link purpose</a></p>
+
+      <h2>Copy the browser check</h2>
+      <p>Open your location page in a browser. Replace the sample selectors and phone numbers in this snippet with the ones approved for your site. Use a selector that identifies only the relevant area. Add a row for a floating mobile call button if your site has one. Run the snippet in the browser developer tools to list the rendered links.</p>
+      <pre tabindex="0" aria-label="JavaScript check for phone link destinations"><code id="phone-link-check">const expectedByArea = [
+  ["header", "tel:+12025550114"],
+  ["main", "tel:+12025550114"],
+  ["footer", "tel:+12025550117"]
+];
+
+const report = expectedByArea.flatMap(([area, expected]) =&gt; {
+  const links = Array.from(document.querySelectorAll(&#96;${area} a[href^="tel:" i]&#96;));
+  if (links.length === 0) {
+    return [{ area, label: "", expected, actual: "", result: "Missing" }];
+  }
+
+  return links.map(link =&gt; {
+    const actual = link.getAttribute("href");
+    return {
+      area,
+      label: link.getAttribute("aria-label") || link.textContent.trim(),
+      expected,
+      actual,
+      result: actual === expected ? "Match" : "Check"
+    };
+  });
+});
+
+console.table(report);</code></pre>
+      <p>The check compares the address in the link with the expected address. A “Check” row can be a formatting difference, an extension or a different number. Inspect it before assigning a fault. When a single area intentionally links to multiple numbers, use a narrower selector for each button. For call tracking that swaps numbers after the page loads, run the check under each expected setup and verify the routing with the provider.</p>
+
+      <h2>Work through a hypothetical example</h2>
+      <p>The Riverside workshop uses <code>+1 202 555 0114</code> and the central booking desk uses <code>+1 202 555 0117</code>. The location template was copied from another branch. This sample markup deliberately keeps the previous branch’s number on the main button. All three numbers are examples.</p>
+      <pre tabindex="0" aria-label="Example HTML with an intentionally mismatched phone link"><code id="phone-link-example">&lt;header&gt;&lt;a href="tel:+12025550114"&gt;Call Riverside&lt;/a&gt;&lt;/header&gt;
+&lt;main&gt;&lt;a href="tel:+12025550119"&gt;Call Riverside&lt;/a&gt;&lt;/main&gt;
+&lt;footer&gt;&lt;a href="tel:+12025550117"&gt;Call central bookings&lt;/a&gt;&lt;/footer&gt;</code></pre>
+      <p>The check shows “Match” for the header and footer and “Check” for the main button. Fix the main link at the source, then run the same check on the page you copied it from.</p>
+
+      <h2>Finish with a phone and a keyboard</h2>
+      <ol>
+        <li>On a phone, open the public URL and find the call link from the branch details. Activate it and read the number in the dialler before placing a call.</li>
+        <li>Tab to the call link on a desktop browser. Verify that focus is visible and the label or its surrounding text makes the destination clear.</li>
+        <li>Repeat for any call button that appears only on a smaller screen and for one other branch that uses the same template.</li>
+        <li>Record the page address, placement, expected number, actual number, device and outcome. Give any mismatch an owner and retest after the fix.</li>
+      </ol>
+      <p>For the wider launch checks around mobile pages, contacts and enquiries, see the verification section of our website project scope. <a href="https://modo-digital-experience.com/uslugi/izrabotka-na-sait/">Modo’s website design and launch scope (in Bulgarian)</a></p>
+      <p>Modo Digital Experience wrote this guide and is mentioned in the TopPresa article.</p>
+    </article>
+  </main>
+</body>
+</html>
