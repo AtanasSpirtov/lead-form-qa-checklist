@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Run a four-step check to catch duplicate lead events after a form submission or thank-you page refresh.">
+  <link rel="canonical" href="https://atanasspirtov.github.io/lead-form-qa-checklist/test-duplicate-lead-events.html">
+  <title>Can a Thank-You Page Refresh Count a Second Lead?</title>
+  <style>
+    body { margin: 0; background: #f3f5ef; color: #122923; font: 1rem/1.6 system-ui, sans-serif; }
+    main { width: min(45rem, calc(100% - 2rem)); margin: 3rem auto; }
+    h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); line-height: 1.12; margin-bottom: .65rem; }
+    h2 { line-height: 1.25; margin-top: 2rem; }
+    a { color: #164e3c; text-underline-offset: .2em; }
+    a:focus-visible, pre:focus-visible { outline: 3px solid #297253; outline-offset: 3px; }
+    img { display: block; max-width: 100%; height: auto; }
+    li { margin-bottom: .6rem; }
+    pre { overflow: auto; padding: 1rem; border: 1px solid #b8c8bc; border-radius: .5rem; background: #fff; }
+    code { font-size: .94em; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="Resource navigation"><a href="articles.html">Website QA articles</a></nav>
+    <article>
+      <header>
+        <h1>Can a Thank-You Page Refresh Count a Second Lead?</h1>
+        <p>Modo Digital Experience · <time datetime="2026-12-16">December 16, 2026</time></p>
+      </header>
+      <img src="startup-factory-atanas-spirtov.png" alt="Startup Factory guest article cover featuring Atanas Spirtov of Modo Digital Experience." width="1080" height="628">
+      <p>Before you use lead counts to compare campaigns, check whether a second view of the confirmation page adds a second lead. Use a staging form, synthetic contact details and a test analytics stream where consent allows measurement.</p>
+
+      <h2>Run four actions in the same browser tab</h2>
+      <ol>
+        <li>Submit with a required field missing. Confirm that the form rejects it and adds zero lead events.</li>
+        <li>Submit a valid test enquiry. Confirm that the inbox or test CRM receives it and analytics adds one lead event.</li>
+        <li>Reload the confirmation page. The inbox and the event count should stay the same.</li>
+        <li>Return to the form and submit a different valid test enquiry. Confirm that both systems record one additional result.</li>
+      </ol>
+      <p>Record the number of new lead events after each action. If your setup uses GA4, check <code>generate_lead</code> for your test device in DebugView. Wait for the event from a successful submission to appear before proceeding. Keep contact details and free-text answers out of analytics.</p>
+
+      <h2>Turn your observations into a regression check</h2>
+      <p>Paste this example into a Node.js file and replace the four observed counts with yours. The hypothetical counts below pass. A count of 1 in the refresh row fails and tells you which action to inspect.</p>
+      <pre tabindex="0" aria-label="Node.js check for lead event counts"><code id="lead-event-counts">const assert = require("node:assert/strict");
+
+const checks = [
+  ["Required field missing", 0, 0],
+  ["First valid enquiry", 1, 1],
+  ["Reload confirmation page", 0, 0],
+  ["Second valid enquiry", 1, 1]
+];
+
+for (const [action, expected, observed] of checks) {
+  assert.equal(observed, expected, action);
+}
+
+console.log("All four lead event counts match.");</code></pre>
+      <p>If refresh adds another event, inspect the tag or script that sends it. Look for a trigger tied to loading the confirmation page. Couple measurement to an accepted submission and rerun all four steps after changing the trigger.</p>
+      <p>The wider measurement workflow is in Atanas Spirtov’s <a href="https://startupfactory.bg/blogbg/expert-insights/izmervane-na-klientski-zapitvania/" hreflang="bg">guest article for Startup Factory on measuring website enquiries (in Bulgarian)</a>. Thank you to Startup Factory for the opportunity to share our experience.</p>
+      <p>For checks beyond event counting, see <a href="https://modo-digital-experience.com/blog/google-ads-klikove-bez-zapitvaniya/" hreflang="bg">Modo’s Google Ads troubleshooting guide (in Bulgarian)</a>.</p>
+    </article>
+  </main>
+</body>
+</html>
