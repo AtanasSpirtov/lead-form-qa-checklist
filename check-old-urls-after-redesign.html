@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A release QA checklist for checking where old URLs redirect and whether Google can index the intended replacement.">
+  <title>Check old URLs after a redesign | Modo Digital Experience</title>
+  <link rel="canonical" href="https://atanasspirtov.github.io/lead-form-qa-checklist/check-old-urls-after-redesign.html">
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172941; background: #f7faf9; }
+    body { margin: 0; }
+    main { max-width: 46rem; margin-inline: auto; padding: 2rem 1.25rem 4rem; line-height: 1.65; }
+    h1 { font-size: clamp(2.2rem, 6vw, 3.3rem); line-height: 1.12; letter-spacing: -.035em; }
+    h2 { line-height: 1.25; margin-top: 2rem; }
+    a { color: #075548; text-underline-offset: .15em; }
+    .note, pre { background: #e8f1ee; padding: 1rem; border-radius: .4rem; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    code { font-size: .95em; overflow-wrap: anywhere; }
+    li + li { margin-top: .5em; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="Article navigation"><a href="https://atanasspirtov.github.io/lead-form-qa-checklist/articles.html">Articles</a></nav>
+    <article>
+      <h1>Check old URLs when Google traffic drops after a redesign</h1>
+      <p class="note">An English technical companion to the expert article by Atanas Spirtov of Modo Digital Experience, published in collaboration with Neftelimov.com.</p>
+      <p>You have an old service URL that lost Google clicks after a redesign. Before you spend on backlinks, confirm that the old address leads to the intended replacement and that the replacement can be indexed. Record the expected URL before you run the check.</p>
+      <h2>Choose the first URL to check</h2>
+      <p>Compare complete pre-launch and post-launch periods in Search Console. Review the Pages tab for URLs that lost the most clicks, then prioritise addresses visitors use to book or enquire. If rankings and impressions are broadly steady for an affected query, check the current results too. A release problem is one possibility to test.</p>
+      <h2>Test the redirect with a GET request</h2>
+      <p>These commands use <code>curl</code>. Replace the example URL with an old public address you manage. In Windows PowerShell, use <code>curl.exe</code>. The first command shows the first response headers. The second follows the redirects and prints the final status, URL and number of hops.</p>
+      <pre><code>curl -sS -D - -o /dev/null "https://example.com/boiler-help/"
+curl -sS -L --max-redirs 10 -o /dev/null -w "%{http_code} %{url_effective} %{num_redirects}\n" "https://example.com/boiler-help/"</code></pre>
+      <p>On Windows, replace <code>/dev/null</code> with <code>NUL</code>. For a permanent move, expect a permanent redirection such as <code>301</code> or <code>308</code> and check that the final HTTP <code>200</code> comes from the specific replacement. If the redirect has multiple steps, inspect the headers for the whole chain by adding <code>-L</code> to the first command.</p>
+      <p><strong>Hypothetical result.</strong> The old URL <code>/boiler-help/</code> reaches <code>/services/</code> with a <code>200</code> response. The expected destination was <code>/services/boiler-repair/</code>. Record the issue even though the final response succeeded.</p>
+      <h2>Inspect the replacement in Search Console</h2>
+      <ol>
+        <li>Open the intended replacement in URL Inspection. Record the Google-selected canonical from the indexed result when available.</li>
+        <li>Use the live test to check current accessibility. Review the response and HTML for indexing restrictions, including the <code>X-Robots-Tag</code> header and robots meta where relevant.</li>
+        <li>Follow an internal link to the new page. Try the enquiry form and confirm the test reaches its destination.</li>
+      </ol>
+      <p><a href="https://support.google.com/webmasters/answer/9012289">Google Search Console’s URL Inspection guide</a></p>
+      <h2>Copy this into the release ticket</h2>
+      <pre><code>Old URL
+Expected replacement
+Initial HTTP status and Location
+Actual final status, URL and hop count
+Declared and Google-selected canonical, when available
+Test enquiry result
+Owner, deploy date and follow-up date</code></pre>
+      <p>After the fix, repeat the same requests, record the result and give Google time to process the updated URLs. Review clicks and qualified enquiries from the affected pages at the follow-up.</p>
+      <p><a href="https://neftelimov.com/spad-na-trafika-ot-google/">Read the original expert article on Neftelimov.com (in Bulgarian)</a></p>
+    </article>
+  </main>
+</body>
+</html>
